@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>BookYourShow — Single File Demo (Corrected)</title>
+  <style>
+    :root{
+      --accent:#f84464;
+      --accent-2:#ff577a;
+      --muted:#6b7280;
+      --bg:#f5f5f5;
+      --card:#fff;
+      --green:#16a34a;
+      --yellow:#f59e0b;
+      --red:#ef4444;
+    }
+    *{box-sizing:border-box;font-family:Inter,Arial,Helvetica,sans-serif}
+    body{margin:0;background:var(--bg);color:#111}
+    .wrap{max-width:1200px;margin:18px auto;padding:12px}
+
+    /* Header */
+    header{display:flex;align-items:center;gap:12px;padding:14px;background:var(--card);border-radius:10px;box-shadow:0 6px 20px rgba(10,10,30,0.05)}
+    .logo{font-weight:800;color:var(--accent);font-size:20px}
+    .searchRow{flex:1;display:flex;align-items:center;gap:8px}
+    .searchRow input{width:100%;padding:10px 14px;border-radius:999px;border:1px solid #e6e6e6}
+    .searchRow button{background:transparent;border:1px solid #eee;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .topRight{display:flex;align-items:center;gap:12px}
+    .btnPrimary{background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    .btnOutline{background:#fff;border:1px solid #eee;padding:8px 10px;border-radius:8px;cursor:pointer}
+
+    nav.menu{display:flex;justify-content:center;gap:22px;margin-top:12px;color:#444}
+    nav.menu a{color:inherit;text-decoration:none;padding:6px 8px;border-radius:6px}
+
+    /* layout */
+    main{margin-top:18px}
+    .hero{border-radius:10px;overflow:hidden}
+    .hero img{width:100%;display:block}
+
+    .sectionTitle{font-size:20px;margin:14px 0 8px 0}
+    .moviesRow{display:flex;gap:14px;overflow:auto;padding-bottom:12px}
+    .movieCard{min-width:180px;background:var(--card);border-radius:10px;padding:6px;box-shadow:0 6px 18px rgba(10,10,20,0.04);cursor:pointer;transition:transform .18s}
+    .movieCard:hover{transform:translateY(-6px)}
+    .movieCard img{width:100%;height:240px;object-fit:cover;border-radius:8px}
+    .movieCard .title{font-weight:700;padding:8px 6px 4px 6px;text-align:left}
+
+    /* search results */
+    .searchResults{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .noResults{color:var(--muted);padding:20px;background:var(--card);border-radius:8px;text-align:center}
+
+    /* booking */
+    .bookingView{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+    .leftPanel{flex:1;background:var(--card);padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(10,10,20,0.04)}
+    .rightPanel{width:320px;background:var(--card);padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(10,10,20,0.04)}
+
+    .dates{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .dateBtn{padding:8px 12px;border-radius:8px;border:1px solid #eee;background:#fff;cursor:pointer}
+    .dateBtn.active{border-color:var(--accent);box-shadow:0 2px 10px rgba(248,68,100,0.08)}
+
+    .screen{width:70%;margin:18px auto;padding:8px;border-radius:8px;background:linear-gradient(90deg,#eef6ff,#fff);text-align:center;font-weight:700;color:#374151}
+    .seatMapWrap{display:flex;gap:10px;align-items:flex-start}
+    .rowLabels{display:flex;flex-direction:column;gap:10px;margin-right:8px}
+    .rowLabel{height:36px;width:26px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700}
+
+    .seatMap{display:grid;grid-template-columns:repeat(14,40px);gap:10px;justify-content:center;padding:10px 0}
+    .seat{width:40px;height:36px;border-radius:8px;border:2px solid #bfe6d1;background:#f3fbf6;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer}
+    .seat.vip{background:linear-gradient(180deg,#fff7ed,#fff1d6);border-color:#ffd89b}
+    .seat.occupied{background:#111827;color:#fff;border-color:#111827;cursor:not-allowed}
+    .seat.held{background:#fff9f4;border-color:var(--yellow);color:#7a3e00}
+    .seat.held-others{background:#fff7ed;border-color:var(--yellow);color:#7a3e00;cursor:not-allowed}
+    .seat.selected{background:var(--accent);border-color:var(--accent);color:#fff}
+
+    .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+    .legend .item{display:flex;gap:6px;align-items:center;font-size:13px}
+    .legend .box{width:14px;height:12px;border-radius:4px}
+
+    .statusBar{display:inline-flex;gap:8px;align-items:center;padding:8px;border-radius:8px}
+    .statusDot{width:12px;height:12px;border-radius:999px}
+
+    .summaryRow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #eee}
+    .summaryRow:last-child{border-bottom:0}
+    .muted{color:var(--muted);font-size:13px}
+    .backLink{display:inline-block;margin-bottom:10px;color:var(--muted);cursor:pointer}
+
+    /* auth panel */
+    #authPanel{
+      width:100%;
+      max-width:420px;
+      margin:40px auto;
+      background:var(--card);
+      border-radius:12px;
+      padding:28px;
+      box-shadow:0 10px 30px rgba(10,10,20,0.06);
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    #authPanel h2{font-size:28px;margin-bottom:6px;text-align:center}
+    .input{padding:12px;border-radius:8px;border:1px solid #eee;width:100%}
+    .toggleLink{color:var(--accent);cursor:pointer;text-decoration:underline;font-weight:600}
+
+    @media (max-width:980px){
+      .seatMap{grid-template-columns:repeat(10,36px)}
+      .rowLabels{display:none}
+      .rightPanel{width:100%}
+      .searchResults{grid-template-columns:repeat(2,1fr)}
+    }
+    @media (max-width:640px){
+      .searchResults{grid-template-columns:1fr}
+      .movieCard img{height:200px}
+      .seat{width:34px;height:30px}
+      #authPanel{margin:20px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="appRoot"></div>
+
+  <script>
+  (function(){
+    /* ========== Config ========== */
+    const ROWS = 14, COLS = 14, TOTAL_SEATS = ROWS * COLS;
+    const HOLD_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes
+    const PRICE_TIERS = [
+      { rows:[0,2], price:199, label:'Premium' },    // A-C
+      { rows:[3,7], price:149, label:'Executive' }, // D-H
+      { rows:[8,13], price:99, label:'Normal' }     // I-N
+    ];
+
+    /* 4 movies exactly as requested */
+    const MOVIES = [
+      { id:'salaar', title:'Salaar', img:'https://assets-in.bmscdn.com/iedb/movies/images/mobile/thumbnail/xlarge/salaar-cease-fire--part-1-et00301886-1702971289.jpg' },
+      { id:'lokah', title:'Lokah Chapter 1', img:'https://assets-in.bmscdn.com/iedb/movies/images/mobile/thumbnail/xlarge/lokah-chapter-1--chandra-et00456016-1753856507.jpg' },
+      { id:'ford', title:'Ford v Ferrari', img:'https://assets-in.bmscdn.com/iedb/movies/images/mobile/thumbnail/xlarge/ford-v-ferrari-et00104241-10-11-2020-02-00-40.jpg' },
+      { id:'coolie', title:'Coolie', img:'https://assets-in.bmscdn.com/iedb/movies/images/mobile/thumbnail/xlarge/coolie-et00395817-1755153511.jpg' }
+    ];
+
+    /* ========== State & roots (unchanged UI-wise) ========== */
+    const appRoot = document.getElementById('appRoot');
+
+    // NOTE: using sessionStorage for current user — per-tab login
+    let view = sessionStorage.getItem('bms_current_user') ? 'home' : 'auth'; // 'auth'|'home'|'search'|'booking'
+    let signedInPhone = sessionStorage.getItem('bms_current_user') || null;
+    let currentMovie = null;
+    let currentDate = null;
+    let selectedSeats = new Set(); // local selection (does NOT mean held yet)
+
+    /* ======= Helpers (same as before) ======= */
+    function daysFromNow(n){ const d=new Date(); d.setDate(d.getDate()+n); return d; }
+    function shortDateStr(d){ return d.toDateString().slice(4,15); }
+    function dateKey(d){ return d.toISOString().slice(0,10); }
+    function idxLabel(i){ const r=Math.floor(i/COLS), c=(i%COLS)+1; return String.fromCharCode(65 + r) + c; }
+    function rowOf(i){ return Math.floor(i/COLS); }
+    function tierForRow(r){ for(const t of PRICE_TIERS) if(r>=t.rows[0] && r<=t.rows[1]) return t; return PRICE_TIERS[2]; }
+
+    /* ======= Users (localStorage persists users as before) ======= */
+    function usersKey(){ return 'bms_users_v2'; }
+    function loadUsers(){ try{ return JSON.parse(localStorage.getItem(usersKey()) || '{}'); }catch(e){ return {}; } }
+    function saveUsers(obj){ localStorage.setItem(usersKey(), JSON.stringify(obj)); }
+    function registerUser(phone, pass){
+      const u = loadUsers();
+      if(u[phone]) return { ok:false, reason:'exists' };
+      u[phone] = { password: pass, created: Date.now() };
+      saveUsers(u);
+      return { ok:true };
+    }
+    function verifyUser(phone, pass){
+      const u = loadUsers();
+      if(!u[phone]) return { ok:false, reason:'notfound' };
+      if(u[phone].password !== pass) return { ok:false, reason:'badpass' };
+      return { ok:true };
+    }
+
+    /* ======= Seats (localStorage-backed) ======= */
+    function seatsKey(movieId, dateK){ return `bms_seats_${movieId}_${dateK}`; }
+    function ensureSeats(movieId, dateK){
+      const k = seatsKey(movieId,dateK);
+      const raw = localStorage.getItem(k);
+      if(raw){
+        try{
+          const parsed = JSON.parse(raw);
+          if(parsed && parsed.seats && Object.keys(parsed.seats).length === TOTAL_SEATS) return parsed;
+        }catch(e){}
+      }
+      // create fresh
+      const seats = {};
+      for(let i=0;i<TOTAL_SEATS;i++) seats[i] = { booked:false, queue:[] };
+      // prebook a few random seats (~4%)
+      for(let s=0;s<Math.floor(TOTAL_SEATS*0.04);s++){
+        seats[Math.floor(Math.random()*TOTAL_SEATS)].booked = true;
+      }
+      const obj = { seats };
+      localStorage.setItem(k, JSON.stringify(obj));
+      // write update flag for other tabs
+      localStorage.setItem('bms_seats_update', JSON.stringify({ movieId, dateK, ts: Date.now() }));
+      return obj;
+    }
+    function saveSeats(movieId, dateK, obj){
+      localStorage.setItem(seatsKey(movieId,dateK), JSON.stringify(obj));
+      // notify other tabs
+      localStorage.setItem('bms_seats_update', JSON.stringify({ movieId, dateK, ts: Date.now() }));
+    }
+
+    function cleanupExpired(movieId,dateK){
+      const obj = ensureSeats(movieId,dateK);
+      let changed=false;
+      for(const idx in obj.seats){
+        const q = obj.seats[idx].queue;
+        const alive = q.filter(entry => (Date.now() - entry.ts) <= HOLD_TIMEOUT_MS);
+        if(alive.length !== q.length){ obj.seats[idx].queue = alive; changed=true; }
+      }
+      if(changed) saveSeats(movieId,dateK,obj);
+    }
+
+    /* ======= Hold & booking logic (adjusted) ======= */
+    // tryHold: allows multiple queued holders (FIFO). Returns position and queue length.
+    function tryHold(movieId,dateK, idx, phone){
+      const obj = ensureSeats(movieId,dateK);
+      const seat = obj.seats[idx];
+      if(seat.booked) return { ok:false, reason:'booked' };
+      seat.queue = (seat.queue || []).filter(q=> (Date.now() - q.ts) <= HOLD_TIMEOUT_MS);
+      // add to queue if not already present
+      if(!seat.queue.some(q=>q.phone===phone)) seat.queue.push({ phone, ts: Date.now() });
+      saveSeats(movieId,dateK,obj);
+      updateStatusIndicator();
+      return { ok:true, pos: seat.queue.findIndex(q=>q.phone===phone), qlen: seat.queue.length };
+    }
+
+    // releaseHold: remove a user's queue entry for a seat (used when user deselects/releases)
+    function releaseHold(movieId,dateK, idx, phone){
+      const obj = ensureSeats(movieId,dateK);
+      const seat = obj.seats[idx];
+      const before = seat.queue.length;
+      seat.queue = (seat.queue || []).filter(q=> q.phone !== phone);
+      if(seat.queue.length !== before) saveSeats(movieId,dateK,obj);
+    }
+
+    // confirmBookingBackend: confirm seat bookings in FIFO order
+    function confirmBookingBackend(movieId,dateK, idxArray, phone){
+      const obj = ensureSeats(movieId,dateK);
+      const booked = [];
+      for(const idx of idxArray){
+        const seat = obj.seats[idx];
+        seat.queue = (seat.queue || []).filter(q=> (Date.now() - q.ts) <= HOLD_TIMEOUT_MS);
+        if(seat.booked) continue;
+        // only allow booking if either queue empty (nobody held) or user is first in queue
+        if(seat.queue.length === 0 || seat.queue[0].phone === phone){
+          seat.booked = true;
+          seat.queue = [];
+          booked.push(idx);
+        }
+      }
+      saveSeats(movieId,dateK,obj);
+      return booked;
+    }
+
+    /* ======= Rendering entrypoint ======= */
+    function render(){
+      if(view === 'auth') renderAuthPanel();
+      else renderMainApp();
+    }
+
+    /* --- Auth Panel (same-page toggle Sign In / Sign Up) --- */
+    function renderAuthPanel(){
+      appRoot.innerHTML = '';
+      const panel = document.createElement('div');
+      panel.id = 'authPanel';
+      panel.innerHTML = `
+        <h2 id="authTitle">Sign in</h2>
+        <div id="authMsg" class="muted" style="text-align:center"></div>
+        <input id="authPhone" class="input" placeholder="Phone number (digits only)"/>
+        <input id="authPass" class="input" type="password" placeholder="Password"/>
+        <div style="display:flex;gap:10px">
+          <button id="authSubmit" class="btnPrimary" style="flex:1">Sign in</button>
+          <button id="toggleAuth" class="btnOutline">Create account</button>
+        </div>
+        <div style="text-align:center;font-size:13px;color:var(--muted);margin-top:6px">You must sign in to hold or book seats.</div>
+      `;
+      appRoot.appendChild(panel);
+
+      // state: isSignup toggled?
+      let isSignup = false;
+      const authTitle = document.getElementById('authTitle');
+      const authMsg = document.getElementById('authMsg');
+      const phoneEl = document.getElementById('authPhone');
+      const passEl = document.getElementById('authPass');
+      const submitBtn = document.getElementById('authSubmit');
+      const toggleBtn = document.getElementById('toggleAuth');
+
+      function setMode(signup){
+        isSignup = signup;
+        authTitle.textContent = signup ? 'Create account' : 'Sign in';
+        submitBtn.textContent = signup ? 'Create account' : 'Sign in';
+        toggleBtn.textContent = signup ? 'Back to sign in' : 'Create account';
+        authMsg.textContent = '';
+      }
+
+      toggleBtn.onclick = ()=> setMode(!isSignup);
+      submitBtn.onclick = ()=>{
+        const phone = phoneEl.value.trim();
+        const pass = passEl.value;
+        if(!/^\d{6,15}$/.test(phone)){ authMsg.style.color='var(--red)'; authMsg.textContent='Enter valid phone (6-15 digits)'; return; }
+        if(!pass){ authMsg.style.color='var(--red)'; authMsg.textContent='Enter password'; return; }
+        if(isSignup){
+          const res = registerUser(phone, pass);
+          if(!res.ok){ authMsg.style.color='var(--red)'; authMsg.textContent='Account exists. Please sign in.'; return; }
+          authMsg.style.color='var(--green)'; authMsg.textContent='Account created. You can sign in now.';
+          setTimeout(()=> setMode(false), 800);
+        } else {
+          const res = verifyUser(phone, pass);
+          if(!res.ok){
+            authMsg.style.color='var(--red)';
+            authMsg.textContent = res.reason === 'notfound' ? 'Account not found. Create account.' : 'Incorrect password.';
+            return;
+          }
+          // success: store current user in sessionStorage (per-tab)
+          signedInPhone = phone;
+          sessionStorage.setItem('bms_current_user', signedInPhone);
+          view = 'home';
+          render();
+        }
+      };
+
+      // start in sign-in mode
+      setMode(false);
+    }
+
+    /* --- Main App (header + nav + main view) --- */
+    function renderMainApp(){
+      appRoot.innerHTML = '';
+      // header
+      const header = document.createElement('header');
+      header.innerHTML = `
+        <div class="logo">book<span style="color:#111">your</span>show</div>
+        <div class="searchRow"><input id="globalSearch" placeholder="Search movies..."/><button id="searchBtn">Search</button></div>
+        <div class="topRight">
+          <div id="statusWrap" class="statusBar"><div id="statusDot" class="statusDot" style="background:var(--green)"></div><div id="statusLabel" style="font-weight:700">All Good</div></div>
+          <button id="authBtn" class="btnOutline"></button>
+        </div>
+      `;
+      appRoot.appendChild(header);
+
+      // nav
+      const nav = document.createElement('nav'); nav.className='menu';
+      nav.innerHTML = `<a href="#" onclick="goHome()">Movies</a><a href="#">Stream</a><a href="#">Events</a><a href="#">Plays</a><a href="#">Sports</a><a href="#">Activities</a>`;
+      appRoot.appendChild(nav);
+
+      // main
+      const main = document.createElement('main'); main.id='mainView'; appRoot.appendChild(main);
+
+      // bind header interactions
+      document.getElementById('searchBtn').onclick = ()=> { const q = document.getElementById('globalSearch').value.trim(); if(q){ view='search'; renderView(); } };
+      document.getElementById('globalSearch').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ const q=document.getElementById('globalSearch').value.trim(); if(q){ view='search'; renderView(); } }});
+
+      const authBtn = document.getElementById('authBtn');
+      authBtn.onclick = ()=> {
+        if(signedInPhone) { // logout — clear per-tab session
+          if(confirm('Sign out?')) {
+            sessionStorage.removeItem('bms_current_user');
+            signedInPhone = null;
+            view = 'auth';
+            render();
+          }
+        } else { view='auth'; render(); }
+      };
+      updateAuthButton();
+
+      renderView();
+      updateStatusIndicator();
+    }
+
+    function updateAuthButton(){
+      const el = document.querySelector('#appRoot #authBtn');
+      if(!el) return;
+      if(signedInPhone){ el.textContent = 'Sign out'; } // explicit sign out label requested
+      else el.textContent = 'Sign in';
+    }
+
+    /* --- Views --- */
+    function renderView(){
+      const main = document.getElementById('mainView');
+      if(!main) return;
+      if(view==='home') renderHome(main);
+      else if(view==='search') renderSearch(main);
+      else if(view==='booking') renderBooking(main);
+      updateStatusIndicator();
+    }
+
+    function goHome(){ view='home'; renderView(); }
+
+    function renderHome(root){
+      root.innerHTML = '';
+      // hero
+      const hero = document.createElement('div'); hero.className='hero';
+      hero.innerHTML = `<img src="https://assets-in-gm.bmscdn.com/promotions/cms/creatives/1758183869325_virdaswebnew.jpg" alt="banner"/>`;
+      root.appendChild(hero);
+
+      const title = document.createElement('div'); title.className='sectionTitle'; title.textContent='Recommended Movies';
+      root.appendChild(title);
+      const row = document.createElement('div'); row.className='moviesRow';
+      MOVIES.forEach(m=>{
+        const c = document.createElement('div'); c.className='movieCard';
+        c.innerHTML = `<img src="${m.img}" alt="${m.title}"/><div class="title">${m.title}</div>`;
+        c.onclick = ()=> { openBooking(m); };
+        row.appendChild(c);
+      });
+      root.appendChild(row);
+    }
+
+    function renderSearch(root){
+      const q = document.getElementById('globalSearch').value.trim().toLowerCase();
+      root.innerHTML = `<div style="margin-bottom:10px"><a class="backLink" onclick="goHome()">← Back</a><h2 class="sectionTitle">Search results for "${q}"</h2></div>`;
+      const results = MOVIES.filter(m=> m.title.toLowerCase().includes(q));
+      if(results.length===0){
+        root.innerHTML += `<div class="noResults">No results found.</div>`; return;
+      }
+      const grid = document.createElement('div'); grid.className='searchResults';
+      results.forEach(m=>{
+        const card = document.createElement('div'); card.className='movieCard';
+        card.innerHTML = `<img src="${m.img}"/><div class="title">${m.title}</div>`;
+        card.onclick = ()=> openBooking(m);
+        grid.appendChild(card);
+      });
+      root.appendChild(grid);
+    }
+
+    /* --- Booking view --- */
+    function openBooking(movie){
+      currentMovie = movie;
+      currentDate = null;
+      selectedSeats.clear();
+      view='booking';
+      renderView();
+    }
+
+    function renderBooking(root){
+      root.innerHTML = '';
+      if(!currentMovie){ view='home'; renderView(); return; }
+
+      const container = document.createElement('div'); container.className='bookingView';
+      const left = document.createElement('div'); left.className='leftPanel';
+      const right = document.createElement('div'); right.className='rightPanel';
+
+      left.innerHTML = `
+        <div class="backLink" onclick="goHome()">← Back to movies</div>
+        <h2>${currentMovie.title}</h2>
+        <div class="muted">Choose a date to view seats and hold them. Holds expire after 2 minutes.</div>
+        <div class="dates" id="dateButtons"></div>
+        <div class="screen">SCREEN</div>
+        <div class="seatMapWrap"><div class="rowLabels" id="rowLabels"></div><div class="seatMap" id="seatMap"></div></div>
+        <div class="legend">
+          <div class="item"><div class="box" style="background:#111827"></div> Sold</div>
+          <div class="item"><div class="box" style="background:var(--accent)"></div> Selected (you)</div>
+          <div class="item"><div class="box" style="background:var(--yellow)"></div> Held (queued)</div>
+          <div class="item"><div class="box" style="background:#f3fbf6;border:2px solid #bfe6d1"></div> Available</div>
+        </div>
+      `;
+
+      right.innerHTML = `
+        <h3>Booking Summary</h3>
+        <div class="summaryRow"><div>Movie</div><div id="sumMovie">${currentMovie.title}</div></div>
+        <div class="summaryRow"><div>Date</div><div id="sumDate">—</div></div>
+        <div class="summaryRow"><div>Seats</div><div id="sumSeats">0</div></div>
+        <div class="summaryRow"><div>Total</div><div id="sumTotal">₹0</div></div>
+        <div class="muted" id="myHolds">No holds</div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button id="holdBtn" class="btnOutline" disabled>Hold seats</button>
+          <button id="confirmBtn" class="btnPrimary" disabled>Confirm Booking</button>
+        </div>
+      `;
+
+      container.appendChild(left); container.appendChild(right);
+      root.appendChild(container);
+
+      // populate dates
+      const datesWrap = document.getElementById('dateButtons');
+      datesWrap.innerHTML = '';
+      for(let i=0;i<5;i++){
+        const d = daysFromNow(i); const k = dateKey(d);
+        const btn = document.createElement('button'); btn.className='dateBtn';
+        btn.textContent = shortDateStr(d); btn.dataset.key = k;
+        btn.onclick = ()=>{ selectDate(k); };
+        if(currentDate && currentDate === k) btn.classList.add('active');
+        datesWrap.appendChild(btn);
+      }
+
+      // row labels
+      const rowLabels = document.getElementById('rowLabels'); rowLabels.innerHTML = '';
+      for(let r=0;r<ROWS;r++){ const rl=document.createElement('div'); rl.className='rowLabel'; rl.textContent = String.fromCharCode(65+r); rowLabels.appendChild(rl); }
+
+      // HOLD button: now performs holds for all currently selected seats
+      document.getElementById('holdBtn').onclick = ()=>{ 
+        if(!signedInPhone){ alert('Sign in required'); view='auth'; render(); return; } 
+        if(selectedSeats.size === 0){ alert('Select seats first'); return; }
+        // Attempt to hold each selected seat — user gets queued if others have holds
+        const held = [];
+        const failed = [];
+        selectedSeats.forEach(idx=>{
+          const res = tryHold(currentMovie.id, currentDate, idx, signedInPhone);
+          if(res.ok) held.push(idx);
+          else failed.push({idx, reason: res.reason});
+        });
+        // After attempting holds, refresh UI
+        selectedSeats.clear();
+        renderSeatMap();
+        // Inform user
+        if(held.length) alert('Seats held for you. Complete booking within 2 minutes.');
+        if(failed.length) alert('Some seats could not be held.');
+      };
+
+      document.getElementById('confirmBtn').onclick = ()=>{ 
+        if(!signedInPhone){ alert('Sign in required'); view='auth'; render(); return; } 
+        confirmBooking(); 
+      };
+
+      renderSeatMap();
+    }
+
+    function selectDate(k){
+      currentDate = k; selectedSeats.clear(); renderView();
+    }
+
+    /* ======= Seat map rendering and selection (modified logic) ======= */
+    function renderSeatMap(){
+      if(!currentMovie || !currentDate) return;
+      cleanupExpired(currentMovie.id,currentDate);
+
+      const obj = ensureSeats(currentMovie.id,currentDate);
+      const seatMap = document.getElementById('seatMap');
+      seatMap.innerHTML = '';
+
+      for(let i=0;i<TOTAL_SEATS;i++){
+        const el = document.createElement('div'); el.className='seat';
+        const col = i % COLS;
+        if(col >= Math.floor(COLS/2)-1 && col <= Math.floor(COLS/2)+1) el.classList.add('vip');
+
+        const s = obj.seats[i];
+        s.queue = (s.queue || []).filter(q=> (Date.now() - q.ts) <= HOLD_TIMEOUT_MS);
+
+        if(s.booked){
+          el.classList.add('occupied'); el.textContent = idxLabel(i);
+        } else {
+          if(s.queue.length === 0){
+            // completely available (nobody holds)
+            el.textContent = (i%COLS)+1;
+            if(selectedSeats.has(i)) el.classList.add('selected');
+            // IMPORTANT: selection does NOT call tryHold anymore.
+            el.onclick = ()=> {
+              // If seat is already in selectedSeats -> deselect
+              if(selectedSeats.has(i)){
+                // If user had a hold earlier (shouldn't happen because holds only via Hold button),
+                // we check if user is in queue and remove hold if present.
+                // However, typical case: deselect local selection only.
+                // If user wants to release a hold that they previously held, they should click the seat
+                // and this will release their hold. We support both behaviors:
+                const objr = ensureSeats(currentMovie.id,currentDate);
+                const sq = objr.seats[i].queue || [];
+                if(sq.some(q=>q.phone === signedInPhone)){
+                  // user had hold — release it
+                  releaseHold(currentMovie.id,currentDate,i,signedInPhone);
+                }
+                selectedSeats.delete(i);
+              } else {
+                // select locally
+                selectedSeats.add(i);
+              }
+              renderSeatMap();
+            };
+          } else {
+            // seat has a queue (someone holds or queued)
+            const phones = s.queue.map(q=>q.phone);
+            if(signedInPhone && phones.includes(signedInPhone)){
+              // current user is in the queue -> show as selected/held
+              el.classList.add('selected'); el.textContent = idxLabel(i);
+              // clicking should allow user to release their hold (remove from queue)
+              el.onclick = ()=> {
+                // If user clicks, remove their entry from the queue (release hold)
+                releaseHold(currentMovie.id,currentDate,i,signedInPhone);
+                // Also remove from local selection set if present
+                selectedSeats.delete(i);
+                renderSeatMap();
+              };
+            } else {
+              // held/queued by others
+              el.classList.add('held-others'); el.textContent = idxLabel(i);
+              // no click (not selectable)
+            }
+          }
+        }
+        seatMap.appendChild(el);
+      }
+      updateSummary();
+      updateStatusIndicator();
+    }
+
+    /* ======= Toggle seat used before: NO LONGER holds on click — selection only =======
+       (Older code called tryHold directly on toggleSeat. That's removed. Now toggleSeat local selection
+        toggles only; the hold action is performed by clicking the "Hold seats" button.)
+    ================================================================================ */
+
+    function toggleSeat(idx){
+      if(!signedInPhone){ alert('Sign in required'); view='auth'; render(); return; }
+      if(!currentDate){ alert('Select a date first'); return; }
+
+      const obj = ensureSeats(currentMovie.id,currentDate);
+      const s = obj.seats[idx];
+
+      if(s.booked){ alert('Already booked'); renderSeatMap(); return; }
+
+      // Behavior: If seat is queued by current user -> clicking releases hold
+      const isHeldByMe = (s.queue || []).some(q=> q.phone === signedInPhone);
+      if(isHeldByMe){
+        // release my hold
+        releaseHold(currentMovie.id,currentDate,idx,signedInPhone);
+        selectedSeats.delete(idx);
+      } else {
+        // normal selection toggle (does NOT place a hold)
+        if(selectedSeats.has(idx)) selectedSeats.delete(idx);
+        else selectedSeats.add(idx);
+      }
+      renderSeatMap();
+    }
+
+    /* ======= Summary update (unchanged) ======= */
+    function updateSummary(){
+      const sumSeats = document.getElementById('sumSeats');
+      const sumTotal = document.getElementById('sumTotal');
+      const sumDate = document.getElementById('sumDate');
+      const myHolds = document.getElementById('myHolds');
+
+      sumSeats.textContent = selectedSeats.size;
+      let total = 0;
+      for(const i of selectedSeats){ total += tierForRow(rowOf(i)).price; }
+      sumTotal.textContent = '₹' + total;
+      sumDate.textContent = currentDate ? shortDateStr(new Date(currentDate)) : '—';
+
+      // holds by me
+      if(currentMovie && currentDate){
+        const obj = ensureSeats(currentMovie.id,currentDate);
+        const held = [];
+        for(const idx in obj.seats){
+          const q = obj.seats[idx].queue || [];
+          if(q.some(x=>x.phone===signedInPhone)) held.push(idxLabel(Number(idx)));
+        }
+        myHolds.textContent = held.length ? ('Held by you: ' + held.join(', ')) : 'No holds';
+      } else myHolds.textContent = 'No holds';
+
+      // controls enable/disable
+      const holdBtn = document.getElementById('holdBtn');
+      const confirmBtn = document.getElementById('confirmBtn');
+      if(!holdBtn || !confirmBtn) return;
+      if(!signedInPhone){ holdBtn.disabled=true; confirmBtn.disabled=true; }
+      else { 
+        // hold enabled if user has any selected seats OR seats already in queue by them
+        const obj = (currentMovie && currentDate) ? ensureSeats(currentMovie.id,currentDate) : null;
+        let hasHoldByMe = false;
+        if(obj){
+          for(const idx in obj.seats){
+            if((obj.seats[idx].queue || []).some(q=>q.phone===signedInPhone)) { hasHoldByMe = true; break; }
+          }
+        }
+        // hold button enabled when there are selected seats (to place new holds)
+        holdBtn.disabled = selectedSeats.size === 0;
+        // confirm enabled if at least one seat where user is first in queue
+        let canConfirm = false;
+        if(obj){
+          for(const idx in obj.seats){
+            const q = (obj.seats[idx].queue||[]).filter(q=> (Date.now() - q.ts) <= HOLD_TIMEOUT_MS);
+            if(q.length > 0 && q[0].phone === signedInPhone) { canConfirm = true; break; }
+          }
+        }
+        confirmBtn.disabled = !canConfirm;
+      }
+    }
+
+    function confirmBooking(){
+      // Confirm all seats where this user is first in queue
+      if(!signedInPhone) return alert('Sign in required');
+      // gather seats where user is first in queue
+      const obj = ensureSeats(currentMovie.id,currentDate);
+      const myFirst = [];
+      for(const idx in obj.seats){
+        const q = (obj.seats[idx].queue || []).filter(q=> (Date.now() - q.ts) <= HOLD_TIMEOUT_MS);
+        if(q.length > 0 && q[0].phone === signedInPhone) myFirst.push(Number(idx));
+      }
+      if(myFirst.length === 0) return alert('No seats available for you to confirm. You might be queued behind someone.');
+      const booked = confirmBookingBackend(currentMovie.id,currentDate,myFirst,signedInPhone);
+      if(booked.length>0) alert('Booked: ' + booked.map(i=>idxLabel(i)).join(', '));
+      else alert('Could not book — FIFO prevented booking for some seats.');
+      booked.forEach(i=> selectedSeats.delete(i));
+      renderSeatMap();
+    }
+
+    /* ======= Status indicator (fixed logic) ======= */
+    function updateStatusIndicator(){
+      let available = 0, contending = false;
+      if(currentMovie && currentDate){
+        const obj = ensureSeats(currentMovie.id,currentDate);
+        for(const i in obj.seats){
+          const seat = obj.seats[i];
+          if(!seat.booked) available++;
+          const qlen = (seat.queue || []).filter(q=> (Date.now() - q.ts) <= HOLD_TIMEOUT_MS).length;
+          if(qlen > 1) contending = true;
+        }
+      } else {
+        // light global scan first date for demo
+        for(const m of MOVIES){
+          const obj = ensureSeats(m.id, dateKey(daysFromNow(0)));
+          for(const i in obj.seats){
+            const seat = obj.seats[i];
+            if(!seat.booked) available++;
+            const qlen = (seat.queue || []).filter(q=> (Date.now() - q.ts) <= HOLD_TIMEOUT_MS).length;
+            if(qlen > 1) contending = true;
+          }
+        }
+      }
+      const dot = document.querySelector('#appRoot #statusDot');
+      const lbl = document.querySelector('#appRoot #statusLabel');
+      if(!dot || !lbl) return;
+      if(available === 0){ dot.style.background = 'var(--red)'; lbl.textContent = 'Sold out'; }
+      else if(contending){ dot.style.background = 'var(--yellow)'; lbl.textContent = 'High activity'; }
+      else { dot.style.background = 'var(--green)'; lbl.textContent = 'All Good'; }
+    }
+
+    /* ======= External activity simulation (unchanged) ======= */
+    function simulateExternal(){
+      const m = MOVIES[Math.floor(Math.random()*MOVIES.length)];
+      const dkey = dateKey(daysFromNow(Math.floor(Math.random()*3)));
+      const obj = ensureSeats(m.id,dkey);
+      const idx = Math.floor(Math.random()*TOTAL_SEATS);
+      const s = obj.seats[idx];
+      if(s.booked) return;
+      const qlen = (s.queue || []).filter(q=> (Date.now() - q.ts) <= HOLD_TIMEOUT_MS).length;
+      if(qlen < 2 && Math.random() < 0.35){
+        s.queue.push({ phone: 'ext' + Math.floor(Math.random()*9000+1000), ts: Date.now() - Math.floor(Math.random()*HOLD_TIMEOUT_MS/2) });
+        saveSeats(m.id,dkey,obj);
+      }
+    }
+
+    /* ======= storage sync across tabs ======= */
+    window.addEventListener('storage', (e)=>{
+      if(!e.key) return;
+  if (e.key.startsWith('bms_seats_') || e.key === 'bms_seats_update') {
+    // Re-render seat map and indicator in all tabs
+    if(view === 'booking') renderSeatMap();
+    updateStatusIndicator();
+  }
+      // Note: current user is stored in sessionStorage per-tab, so localStorage 'bms_current_user' won't be used for auth
+      // However, if some other tab/manipulation wrote 'bms_current_user' in localStorage we ignore it.
+    });
+
+    /* ======= Intervals ======= */
+    setInterval(()=>{
+  if(view==='booking') cleanupExpired(currentMovie?.id, currentDate);
+  updateStatusIndicator();
+}, 2000);
+    setInterval(simulateExternal, 3500);
+
+    /* ======= Global onclicks (helpers) ======= */
+    window.goHome = ()=>{ view='home'; renderView(); };
+    window.openBooking = (m)=> { currentMovie = m; currentDate = null; selectedSeats.clear(); view='booking'; renderView(); };
+
+    /* ======= Init ======= */
+    render();
+
+  })();
+  </script>
+</body>
+</html>
